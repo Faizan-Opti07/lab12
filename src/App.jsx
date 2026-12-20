@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import CartDrawer from './components/CartDrawer';
 import Checkout from './components/Checkout';
+import Dragon from './components/Dragon';
 import Featured from './components/Featured';
 import Filters from './components/Filters';
 import Footer from './components/Footer';
@@ -12,8 +13,9 @@ import ProductGrid from './components/ProductGrid';
 import ProductModal from './components/ProductModal';
 import Reviews from './components/Reviews';
 import Toasts from './components/Toasts';
+import { useCatalog } from './context/CatalogContext';
 import { useStore } from './context/StoreContext';
-import { CATEGORIES, PRODUCTS } from './data/products';
+import { CATEGORIES } from './data/products';
 
 const DEFAULT_FILTERS = {
   category: 'all',
@@ -26,6 +28,7 @@ const DEFAULT_FILTERS = {
 
 export default function App() {
   const { state, totals } = useStore();
+  const { products, status, error, reload } = useCatalog();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [selected, setSelected] = useState(null);
@@ -40,7 +43,7 @@ export default function App() {
   // Products that match everything except the category, used for the counts on each chip.
   const baseMatches = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       if (q && !`${p.name} ${p.tag} ${p.description}`.toLowerCase().includes(q)) return false;
       if (p.price > filters.maxPrice) return false;
       if (filters.hideLowStock && p.stock <= 10) return false;
@@ -48,7 +51,7 @@ export default function App() {
       if (filters.wishlistOnly && !state.wishlist.includes(p.id)) return false;
       return true;
     });
-  }, [search, filters, state.wishlist]);
+  }, [products, search, filters, state.wishlist]);
 
   const counts = useMemo(() => {
     const c = { all: baseMatches.length };
@@ -114,7 +117,23 @@ export default function App() {
               resultCount={visible.length}
               onReset={resetFilters}
             />
-            <ProductGrid products={visible} onQuickView={setSelected} emptyAction={resetFilters} />
+            {status === 'loading' && (
+              <div className="empty" role="status">
+                <span className="spinner spinner-lg" />
+                <p>Loading the catalogue…</p>
+              </div>
+            )}
+            {status === 'error' && (
+              <div className="empty" role="alert">
+                <div className="empty-icon">⚠</div>
+                <h3>Couldn't load the catalogue</h3>
+                <p>{error}</p>
+                <button type="button" className="btn btn-ghost-dark" onClick={reload}>Try again</button>
+              </div>
+            )}
+            {status === 'ready' && (
+              <ProductGrid products={visible} onQuickView={setSelected} emptyAction={resetFilters} />
+            )}
           </div>
         </section>
 
@@ -128,6 +147,7 @@ export default function App() {
       <CartDrawer open={cartOpen} onClose={closeCart} onCheckout={goToCheckout} />
       <Checkout open={checkoutOpen} onClose={closeCheckout} />
       <Toasts />
+      <Dragon />
     </>
   );
 }

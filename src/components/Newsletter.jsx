@@ -1,16 +1,27 @@
 import { useState } from 'react';
+import { subscribeToNewsletter } from '../api/client';
 
 export default function Newsletter() {
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState('idle'); // idle | error | done
+  const [status, setStatus] = useState('idle'); // idle | sending | error | done
 
-  const submit = (e) => {
+  const [message, setMessage] = useState('');
+
+  const submit = async (e) => {
     e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setMessage('Enter a valid email address.');
       setStatus('error');
       return;
     }
-    setStatus('done');
+    setStatus('sending');
+    try {
+      await subscribeToNewsletter(email.trim());
+      setStatus('done');
+    } catch (err) {
+      setMessage(err.message);
+      setStatus('error');
+    }
   };
 
   return (
@@ -35,8 +46,10 @@ export default function Newsletter() {
               onChange={(e) => { setEmail(e.target.value); setStatus('idle'); }}
               aria-label="Email address"
             />
-            <button type="submit" className="btn btn-primary">Subscribe</button>
-            {status === 'error' && <p className="field-error light">Enter a valid email address.</p>}
+            <button type="submit" className="btn btn-primary" disabled={status === 'sending'}>
+              {status === 'sending' ? 'Subscribing…' : 'Subscribe'}
+            </button>
+            {status === 'error' && <p className="field-error light">{message}</p>}
           </form>
         )}
       </div>

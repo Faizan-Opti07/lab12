@@ -3,3 +3,7 @@ dist
 *.log
 .DS_Store
 Lab__11/
+
+# Backend clone lives in its own repo
+lab_10/
+.env

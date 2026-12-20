@@ -1,19 +1,29 @@
 import { useState } from 'react';
+import { createOrder } from '../api/client';
+import { useCatalog } from '../context/CatalogContext';
 import { useStore } from '../context/StoreContext';
 import useLockBody from '../hooks/useLockBody';
 import { money } from '../utils/format';
 
 const STEPS = ['Details', 'Payment', 'Review'];
 const EMPTY = { firstName: '', lastName: '', email: '', address: '', city: '', card: '', expiry: '', cvc: '', ethics: false };
+const DETAIL_FIELDS = ['firstName', 'lastName', 'email', 'address', 'city'];
+
+// Same rules the backend applies, so most mistakes are caught before the request is sent.
+const NAME = /^[\p{L}][\p{L} .'-]*$/u;
 
 function validate(step, f) {
   const e = {};
   if (step === 0) {
-    if (!f.firstName.trim()) e.firstName = 'Required';
-    if (!f.lastName.trim()) e.lastName = 'Required';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) e.email = 'Enter a valid email';
+    const first = f.firstName.trim();
+    const last = f.lastName.trim();
+    if (!first) e.firstName = 'Required';
+    else if (first.length < 2 || !NAME.test(first)) e.firstName = 'Use at least 2 letters';
+    if (!last) e.lastName = 'Required';
+    else if (last.length < 2 || !NAME.test(last)) e.lastName = 'Use at least 2 letters';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) e.email = 'Enter a valid email';
     if (f.address.trim().length < 5) e.address = 'Enter your full address';
-    if (!f.city.trim()) e.city = 'Required';
+    if (f.city.trim().length < 2) e.city = 'Required';
   }
   if (step === 1) {
     if (f.card.replace(/\s/g, '').length !== 16) e.card = 'Card number must be 16 digits';
@@ -32,9 +42,11 @@ const formatExpiry = (v) => {
 
 export default function Checkout({ open, onClose }) {
   const { state, dispatch, totals } = useStore();
+  const { refresh } = useCatalog();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [placing, setPlacing] = useState(false);
   const [order, setOrder] = useState(null);
   useLockBody(open, onClose);
@@ -49,32 +61,69 @@ export default function Checkout({ open, onClose }) {
   const next = () => {
     const e = validate(step, form);
     setErrors(e);
+    setSubmitError('');
     if (Object.keys(e).length) return;
     if (step < 2) setStep(step + 1);
     else placeOrder();
   };
 
-  const placeOrder = () => {
+  // Sends the order to the backend. It re-prices the cart, checks stock and saves everything in PostgreSQL.
+  // No payment is taken: card details stay in this form and are never sent.
+  const placeOrder = async () => {
     setPlacing(true);
-    // Short pause so the "processing" state is visible; no real payment is taken.
-    setTimeout(() => {
+    setSubmitError('');
+    try {
+      const saved = await createOrder({
+        customer: {
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          email: form.email.trim(),
+          address: form.address.trim(),
+          city: form.city.trim(),
+        },
+        shipping: state.shipping,
+        promoCode: state.promo,
+        lines: totals.lines.map((l) => ({ productId: l.productId, qty: l.qty })),
+      });
       const placed = {
-        number: `VOID-${Math.floor(1000 + Math.random() * 9000)}`,
-        date: new Date().toISOString(),
-        name: `${form.firstName} ${form.lastName}`,
-        email: form.email,
+        number: saved.orderNumber,
+        date: saved.createdAt,
+        name: `${saved.firstName} ${saved.lastName}`,
+        email: saved.email,
         items: totals.lines.map((l) => ({ name: l.product.name, size: l.size, qty: l.qty, total: l.lineTotal })),
-        total: totals.total,
-        shipping: totals.option.label,
+        total: saved.total,
+        shipping: saved.shipping.label,
       };
       dispatch({ type: 'order/place', order: placed });
       setOrder(placed);
+    } catch (err) {
+      // Field-level problems go back to the form, anything else is shown above the buttons.
+      const fieldErrors = {};
+      const other = [];
+      err.details?.forEach((d) => {
+        if (DETAIL_FIELDS.includes(d.field)) fieldErrors[d.field] = d.message;
+        else other.push(`${d.field} ${d.message}`);
+      });
+      if (Object.keys(fieldErrors).length) {
+        setErrors(fieldErrors);
+        setStep(0);
+      }
+      setSubmitError(
+        other.length
+          ? `${err.message}: ${other.join('; ')}`
+          : Object.keys(fieldErrors).length
+            ? 'Please fix the highlighted details.'
+            : err.message,
+      );
+    } finally {
       setPlacing(false);
-    }, 1100);
+      refresh(); // stock changed on a success, and may have changed on a "not enough stock" error
+    }
   };
 
   const close = () => {
     onClose();
+    setSubmitError('');
     if (order) {
       setOrder(null);
       setStep(0);
@@ -169,6 +218,8 @@ export default function Checkout({ open, onClose }) {
                   {errors.ethics && <p className="field-error">{errors.ethics}</p>}
                 </div>
               )}
+
+              {submitError && <p className="field-error submit-error" role="alert">{submitError}</p>}
 
               <div className="checkout-actions">
                 {step > 0 && <button type="button" className="btn btn-ghost-dark" onClick={() => setStep(step - 1)}>← Back</button>}

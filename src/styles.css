@@ -95,8 +95,6 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.05; letter-spacing: -0.03em; }
 .header.is-scrolled { background: rgba(14, 15, 12, 0.78); backdrop-filter: blur(16px) saturate(1.4); border-color: rgba(255, 255, 255, 0.08); }
 .header-inner { display: flex; align-items: center; gap: 2rem; height: 76px; }
 .brand { display: inline-flex; align-items: center; gap: 0.65rem; font-weight: 700; letter-spacing: 0.04em; }
-.brand-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--acid); display: grid; place-items: center; }
-.brand-mark span { width: 13px; height: 13px; border-radius: 50%; border: 3px solid var(--ink); }
 .brand-text em { font-style: normal; color: var(--acid); font-weight: 500; margin: 0 0.12em; text-transform: lowercase; }
 .nav { display: flex; gap: 1.8rem; font-size: 0.92rem; color: rgba(255, 255, 255, 0.72); }
 .nav a { position: relative; transition: color 0.2s; }
@@ -584,3 +582,115 @@ h1, h2, h3, h4 { margin: 0; line-height: 1.05; letter-spacing: -0.03em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ============ Backend states ============ */
+.spinner-lg { display: block; width: 36px; height: 36px; margin: 0 auto 1rem; }
+.submit-error { margin-top: 1rem; }
+
+/* ============ Black hole logo ============ */
+/* --k speeds everything up and --amp widens the vibration; both change while the brand is hovered. */
+.bh {
+  --k: 1; --amp: 1.2;
+  display: block; flex: none; overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(215, 255, 63, 0.45)) drop-shadow(0 0 12px rgba(38, 231, 255, 0.25));
+  animation: bh-float 6s ease-in-out infinite;
+}
+.brand:hover .bh { --k: 2.6; --amp: 2.4; }
+.bh * { transform-box: view-box; transform-origin: 50% 50%; }
+/* Groups that already rotate about the centre through their transform attribute must not get a second origin shift. */
+.bh [transform] { transform-origin: 0 0; }
+
+.bh-halo { animation: bh-halo calc(3.2s / var(--k)) ease-in-out infinite; }
+.bh-pull {
+  transform: translate(calc(var(--px, 0) * 1px), calc(var(--py, 0) * 1px));
+  transition: transform 0.35s var(--ease);
+}
+.bh-wobble { animation: bh-wobble 8s ease-in-out infinite; }
+.bh-squash { transform: scaleY(0.3); }
+
+.bh-ring-a { animation: bh-dash-a calc(2.4s / var(--k)) linear infinite; }
+.bh-ring-b { animation: bh-dash-b calc(3.4s / var(--k)) linear infinite; }
+.bh-ring-c { animation: bh-dash-c calc(2s / var(--k)) linear infinite; }
+
+.bh-orbit-a { animation: bh-spin calc(5s / var(--k)) linear infinite; }
+.bh-orbit-b { animation: bh-spin calc(3.6s / var(--k)) linear infinite reverse; }
+.bh-orbit-c { animation: bh-spin calc(7.5s / var(--k)) linear infinite; }
+
+.bh-lens { animation: bh-lens calc(2.8s / var(--k)) ease-in-out infinite; }
+.bh-front { animation: bh-lens calc(2.8s / var(--k)) ease-in-out infinite reverse; }
+.bh-vibe { animation: bh-vibe 0.24s linear infinite; }
+.bh-photon { animation: bh-photon calc(1.6s / var(--k)) ease-in-out infinite; }
+
+.bh-glitch { opacity: 0; mix-blend-mode: screen; }
+.bh-glitch-c { animation: bh-glitch-c 4.6s steps(1) infinite; }
+.bh-glitch-m { animation: bh-glitch-m 4.6s steps(1) infinite; }
+
+@keyframes bh-float {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  33% { transform: translate(0.8px, -1.6px) rotate(4deg); }
+  66% { transform: translate(-0.8px, 0.6px) rotate(-3deg); }
+}
+@keyframes bh-halo { 0%, 100% { transform: scale(0.94); opacity: 0.7; } 50% { transform: scale(1.06); opacity: 1; } }
+@keyframes bh-wobble { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes bh-spin { to { transform: rotate(360deg); } }
+@keyframes bh-dash-a { to { stroke-dashoffset: -33; } }
+@keyframes bh-dash-b { to { stroke-dashoffset: 15; } }
+@keyframes bh-dash-c { to { stroke-dashoffset: -8; } }
+@keyframes bh-lens { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes bh-photon { 0%, 100% { stroke-width: 1.5; } 50% { stroke-width: 2.4; } }
+@keyframes bh-vibe {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(calc(var(--amp) * 1px), calc(var(--amp) * -0.6px)); }
+  40% { transform: translate(calc(var(--amp) * -0.8px), calc(var(--amp) * 0.7px)); }
+  60% { transform: translate(calc(var(--amp) * 0.5px), calc(var(--amp) * 0.9px)); }
+  80% { transform: translate(calc(var(--amp) * -0.6px), calc(var(--amp) * -0.8px)); }
+}
+/* Mostly invisible: a short cyan/magenta flicker near the end of each cycle. */
+@keyframes bh-glitch-c { 0%, 90%, 95%, 100% { opacity: 0; transform: none; } 91% { opacity: 0.9; transform: translate(-3px, 0); } 93% { opacity: 0.9; transform: translate(2px, 1px); } }
+@keyframes bh-glitch-m { 0%, 91%, 96%, 100% { opacity: 0; transform: none; } 92% { opacity: 0.9; transform: translate(3px, 1px); } 94% { opacity: 0.9; transform: translate(-2px, -1px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bh, .bh * { animation: none !important; transition: none !important; }
+}
+
+/* ============ Cursor dragon ============ */
+/* Above the page and header, below the bag, checkout and toasts so it never covers a form. */
+.dragon-canvas { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+.dragon-ui { position: fixed; left: 1rem; bottom: 1rem; z-index: 45; }
+.dragon-fab {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ink); color: #fff; border: 1px solid var(--line-dark); opacity: 0.75;
+  box-shadow: 0 0 0 0 transparent; transition: opacity 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.25s var(--ease);
+}
+.dragon-fab:hover, .dragon-fab[aria-expanded='true'] { opacity: 1; transform: translateY(-2px); }
+.dragon-fab.is-on { border-color: var(--dragon-a); color: var(--dragon-a); box-shadow: 0 0 16px -2px var(--dragon-b); }
+.dragon-fab svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.dragon-fab svg path { fill: none; }
+
+.dragon-panel {
+  position: absolute; left: 0; bottom: 58px; width: 270px; padding: 1rem; border-radius: var(--radius);
+  background: var(--ink); color: #fff; border: 1px solid var(--line-dark); box-shadow: var(--shadow-lg);
+  animation: rise 0.25s var(--ease);
+}
+.dragon-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+.dragon-label { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted-light); }
+.dragon-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin-top: 0.5rem; }
+.dragon-theme {
+  position: relative; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 0.78rem; font-weight: 600; text-align: left; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+}
+.dragon-theme:hover { background: rgba(255, 255, 255, 0.1); }
+.dragon-theme.is-active { border-color: var(--acid); background: rgba(215, 255, 63, 0.1); }
+.dragon-theme i { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); }
+.dragon-theme input[type='color'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dragon-theme:focus-within { outline: 2px solid var(--acid); outline-offset: 2px; }
+.dragon-hint { margin: 0.8rem 0 0; font-size: 0.75rem; color: var(--muted-light); }
+
+.dragon-switch { position: relative; width: 38px; height: 22px; flex: none; cursor: pointer; }
+.dragon-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.dragon-switch span { position: absolute; inset: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.18); transition: background 0.2s; pointer-events: none; }
+.dragon-switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.2s var(--ease); }
+.dragon-switch input:checked + span { background: var(--acid-2); }
+.dragon-switch input:checked + span::after { transform: translateX(16px); background: var(--ink); }
+.dragon-switch input:focus-visible + span { outline: 2px solid var(--acid); outline-offset: 2px; }

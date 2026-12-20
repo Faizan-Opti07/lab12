@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from 'react';
-import { PRODUCTS, PROMO_CODES, SHIPPING_OPTIONS } from '../data/products';
+import { PROMO_CODES, SHIPPING_OPTIONS } from '../data/products';
+import { useCatalog } from './CatalogContext';
 
 const StoreContext = createContext(null);
 const STORAGE_KEY = 'void-store-v1';
@@ -24,13 +25,14 @@ function loadState() {
   }
 }
 
-const findProduct = (id) => PRODUCTS.find((p) => p.id === id);
-
-function storeReducer(state, action) {
+// The reducer needs live stock levels, so it is built around the current catalogue (id -> product).
+const makeReducer = (byId) => function storeReducer(state, action) {
   switch (action.type) {
     case 'cart/add': {
       const { productId, size, qty } = action;
-      const stock = findProduct(productId).stock;
+      const product = byId.get(productId);
+      if (!product) return state;
+      const stock = product.stock;
       const key = lineKey(productId, size);
       const inCart = state.cart.filter((l) => l.productId === productId).reduce((n, l) => n + l.qty, 0);
       const addable = Math.min(qty, stock - inCart);
@@ -43,8 +45,9 @@ function storeReducer(state, action) {
     }
     case 'cart/setQty': {
       const line = state.cart.find((l) => l.key === action.key);
-      if (!line) return state;
-      const stock = findProduct(line.productId).stock;
+      const product = line && byId.get(line.productId);
+      if (!product) return state;
+      const stock = product.stock;
       const others = state.cart
         .filter((l) => l.productId === line.productId && l.key !== line.key)
         .reduce((n, l) => n + l.qty, 0);
@@ -74,10 +77,12 @@ function storeReducer(state, action) {
     default:
       return state;
   }
-}
+};
 
 export function StoreProvider({ children }) {
-  const [state, dispatch] = useReducer(storeReducer, undefined, loadState);
+  const { byId } = useCatalog();
+  const reducer = useMemo(() => makeReducer(byId), [byId]);
+  const [state, dispatch] = useReducer(reducer, undefined, loadState);
   const [toasts, setToasts] = useState([]);
 
   // Keep the cart, wishlist and orders across page reloads.
@@ -93,10 +98,13 @@ export function StoreProvider({ children }) {
 
   // Derived totals, recalculated only when the cart, promo or shipping changes.
   const totals = useMemo(() => {
-    const lines = state.cart.map((l) => {
-      const product = findProduct(l.productId);
-      return { ...l, product, lineTotal: product.price * l.qty };
-    });
+    // Lines whose product is not in the catalogue (still loading, or removed) are skipped.
+    const lines = state.cart
+      .filter((l) => byId.has(l.productId))
+      .map((l) => {
+        const product = byId.get(l.productId);
+        return { ...l, product, lineTotal: product.price * l.qty };
+      });
     const itemCount = lines.reduce((n, l) => n + l.qty, 0);
     const subtotal = lines.reduce((n, l) => n + l.lineTotal, 0);
     const savings = lines.reduce(
@@ -109,7 +117,7 @@ export function StoreProvider({ children }) {
     const shipping = itemCount === 0 || (option.freeFrom && subtotal >= option.freeFrom) ? 0 : option.price;
     const total = Math.max(0, subtotal - discount + shipping);
     return { lines, itemCount, subtotal, savings, discount, shipping, total, promo, option };
-  }, [state.cart, state.promo, state.shipping]);
+  }, [state.cart, state.promo, state.shipping, byId]);
 
   const value = { state, dispatch, totals, toasts, notify };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

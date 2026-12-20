@@ -1,8 +1,10 @@
-import { PRODUCTS } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { money } from '../utils/format';
 
 export default function Featured({ onQuickView }) {
-  const picks = PRODUCTS.filter((p) => p.featured);
+  const { products } = useCatalog();
+  const picks = products.filter((p) => p.featured);
+  if (picks.length === 0) return null;
   return (
     <section className="featured" id="featured">
       <div className="container">

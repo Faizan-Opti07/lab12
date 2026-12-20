@@ -1,7 +1,8 @@
-import { PRODUCTS } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 
 export default function Hero({ onQuickView }) {
-  const spotlight = PRODUCTS.find((p) => p.id === 7);
+  const { byId } = useCatalog();
+  const spotlight = byId.get(7); // empty until the catalogue has loaded
   return (
     <section className="hero" id="top">
       <div className="hero-grid-bg" aria-hidden="true" />
@@ -20,7 +21,9 @@ export default function Hero({ onQuickView }) {
           </p>
           <div className="hero-cta">
             <a href="#shop" className="btn btn-primary">Shop the drop <span aria-hidden="true">→</span></a>
-            <button type="button" className="btn btn-ghost" onClick={() => onQuickView(spotlight)}>View SOC Kit</button>
+            {spotlight && (
+              <button type="button" className="btn btn-ghost" onClick={() => onQuickView(spotlight)}>View SOC Kit</button>
+            )}
           </div>
           <dl className="hero-stats">
             <div><dt>17</dt><dd>curated products</dd></div>
@@ -29,24 +32,26 @@ export default function Hero({ onQuickView }) {
           </dl>
         </div>
 
-        <button type="button" className="hero-card" onClick={() => onQuickView(spotlight)}>
-          <div className="hero-card-img">
-            <img src={spotlight.image} alt={spotlight.name} />
-          </div>
-          <div className="hero-card-body">
-            <span className="chip chip-acid">Bestseller</span>
-            <h3>{spotlight.name}</h3>
-            <p>{spotlight.useCase}</p>
-            <div className="hero-card-price">
-              <strong>${spotlight.price}</strong>
-              <s>${spotlight.compareAtPrice}</s>
+        {spotlight && (
+          <button type="button" className="hero-card" onClick={() => onQuickView(spotlight)}>
+            <div className="hero-card-img">
+              <img src={spotlight.image} alt={spotlight.name} />
             </div>
-          </div>
-          <div className="terminal" aria-hidden="true">
-            <span>$ suricata --status</span>
-            <span className="ok">● IDS online · 0 alerts</span>
-          </div>
-        </button>
+            <div className="hero-card-body">
+              <span className="chip chip-acid">Bestseller</span>
+              <h3>{spotlight.name}</h3>
+              <p>{spotlight.useCase}</p>
+              <div className="hero-card-price">
+                <strong>${spotlight.price}</strong>
+                {spotlight.compareAtPrice && <s>${spotlight.compareAtPrice}</s>}
+              </div>
+            </div>
+            <div className="terminal" aria-hidden="true">
+              <span>$ suricata --status</span>
+              <span className="ok">● IDS online · 0 alerts</span>
+            </div>
+          </button>
+        )}
       </div>
     </section>
   );

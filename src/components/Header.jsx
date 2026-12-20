@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../context/StoreContext';
+import BlackHoleLogo from './BlackHoleLogo';
 
 export default function Header({ search, onSearch, onOpenCart, showWishlist, onToggleWishlist }) {
   const { totals, state } = useStore();
@@ -30,7 +31,7 @@ export default function Header({ search, onSearch, onOpenCart, showWishlist, onT
     <header className={`header ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="container header-inner">
         <a href="#top" className="brand" aria-label="Void Iz Vaccum home">
-          <span className="brand-mark"><span /></span>
+          <BlackHoleLogo />
           <span className="brand-text">VOID<em>iz</em>VACCUM</span>
         </a>
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { CATEGORIES, PRODUCTS } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
+import { CATEGORIES } from '../data/products';
 import useLockBody from '../hooks/useLockBody';
 import { money, percentOff } from '../utils/format';
 import QtyStepper from './QtyStepper';
@@ -8,6 +9,7 @@ import Stars from './Stars';
 
 export default function ProductModal({ product, onClose, onSelect, onOpenCart }) {
   const { state, dispatch, notify } = useStore();
+  const { products } = useCatalog();
   const [qty, setQty] = useState(1);
   const [size, setSize] = useState(null);
   const [sizeError, setSizeError] = useState(false);
@@ -26,7 +28,7 @@ export default function ProductModal({ product, onClose, onSelect, onOpenCart })
   const left = product.stock - inCart;
   const wished = state.wishlist.includes(product.id);
   const category = CATEGORIES.find((c) => c.id === product.category);
-  const related = PRODUCTS.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 3);
+  const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 3);
 
   const add = (andOpen) => {
     if (product.sizes && !size) {

@@ -1,10 +1,12 @@
+import BlackHoleLogo from './BlackHoleLogo';
+
 export default function Footer() {
   return (
     <footer className="footer">
       <div className="container footer-inner">
         <div className="footer-brand">
           <a href="#top" className="brand">
-            <span className="brand-mark"><span /></span>
+            <BlackHoleLogo size={40} />
             <span className="brand-text">VOID<em>iz</em>VACCUM</span>
           </a>
           <p>Defensive gear for people who learn security the right way.</p>
